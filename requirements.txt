@@ -1,0 +1,10 @@
+langchain
+langgraph
+langchain-openai
+langchain-anthropic
+jupyter
+jupyterlab
+ipykernel
+python-dotenv
+isort
+black
