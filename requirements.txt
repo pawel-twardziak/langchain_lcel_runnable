@@ -1,10 +1,15 @@
+typing-extensions
 langchain
+langchain-core
 langgraph
 langchain-openai
 langchain-anthropic
+langchain-community
 jupyter
 jupyterlab
 ipykernel
 python-dotenv
 isort
 black
+questionary
+pytest
