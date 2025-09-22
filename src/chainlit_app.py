@@ -17,13 +17,15 @@ from runnable_api import (MODES, get_backend_in_use, get_mode_source,
 
 WELCOME = (
     "Welcome to LCEL Lab! Pick a mode each turn. I'll show its source and the output.\n"
-    "Next mode will be suggested based on the learning order."
+    "Next mode will be suggested (marked with ⭐) based on the learning order.\n"
+    "Modes you've already run are marked with 🟢."
 )
 
 
 @cl.on_chat_start
 async def on_start():
     cl.user_session.set("last_mode", None)
+    cl.user_session.set("visited_modes", set())
     backend = get_backend_in_use()
     await cl.Message(content=f"{WELCOME}\nCurrent backend: {backend}").send()
 
@@ -38,15 +40,19 @@ async def on_start():
 
 
 async def _ask_for_mode(suggested: Optional[str] = None) -> Optional[str]:
-    # Render actions as chips; suggested mode will be visually identical but first in the list
+    # Render actions as chips; suggested mode appears first and is visually marked
+    visited = cl.user_session.get("visited_modes") or set()
     ordered = (
         [suggested] + [m for m in MODES if m != suggested]
         if suggested in MODES
         else MODES
     )
-    actions = [
-        Action(name="select_mode", payload={"mode": m}, label=m) for m in ordered
-    ]
+    actions = []
+    for m in ordered:
+        label = f"⭐ {m}" if suggested in MODES and m == suggested else m
+        if m in visited:
+            label = f"{label} 🟢"
+        actions.append(Action(name="select_mode", payload={"mode": m}, label=label))
     res = await AskActionMessage(
         content="Select an LCEL mode to run:",
         actions=actions,
@@ -85,6 +91,10 @@ async def on_message(message: cl.Message):
 
 async def _run_mode(mode: str):
     cl.user_session.set("last_mode", mode)
+    # Track visited modes for visual marking in the selector
+    visited = cl.user_session.get("visited_modes") or set()
+    visited.add(mode)
+    cl.user_session.set("visited_modes", visited)
 
     # Show source
     try:
