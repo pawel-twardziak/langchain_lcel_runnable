@@ -86,7 +86,26 @@ Select mode (or press Enter for 'sequence'):
 ## Requirements
 
 - Python 3.8+
-- LangChain dependencies (see requirements.txt)
-- Environment variables configured (.env file)
+- LangChain dependencies (see `requirements.txt`)
+- Environment variables configured (`.env` file)
+
+You can use either Anthropic or OpenAI as the LLM backend. Precedence is Anthropic if both are set.
+
+Set your keys in `.env` (or your shell):
+
+```bash
+# Anthropic (preferred if present)
+ANTHROPIC_API_KEY=your_key
+
+# OpenAI (used if Anthropic not set)
+OPENAI_API_KEY=your_key
+```
+
+For offline/test runs you can bypass real API calls by setting:
+
+```bash
+LCEL_TEST_MODE=1
+```
+This uses a lightweight fake model that returns deterministic responses while preserving the same outputs/prints structure.
 
 Start your LCEL learning journey today! 🚀
