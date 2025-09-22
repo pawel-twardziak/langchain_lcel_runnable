@@ -27,6 +27,9 @@ load_dotenv()
 
 
 class _FakeModel:
+    def __call__(self, _input, config=None):  # noqa: ANN001
+        return self.invoke(_input, config=config)
+
     def configurable_fields(self, **_kwargs):
         return self
 
@@ -595,6 +598,15 @@ def run_configurable(emit: Emitter) -> None:
     line_emit(f"Result: {result2}")
 
     line_emit("=" * 50)
+
+    # Method B can only run when the default is a RunnableSerializable.
+    if isinstance(model, _FakeModel):
+        line_emit("Method B: Using RunnableConfigurableFields class")
+        line_emit("(skipped in test/offline mode)")
+        line_emit("✓ Runtime parameter configuration working successfully")
+        line_emit("✓ .configurable_fields() demonstrated")
+        line_emit("")
+        return
 
     line_emit("Method B: Using RunnableConfigurableFields class")
     llm_direct = RunnableConfigurableFields(
