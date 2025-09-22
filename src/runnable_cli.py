@@ -10,31 +10,20 @@ from pathlib import Path
 from typing import Optional
 import questionary
 
+# Use the new runnable API for execution and source retrieval
+from runnable_api import (
+    MODES as API_MODES,
+    run_mode as api_run_mode,
+    get_mode_source,
+    get_next_suggested_mode as api_next_mode,
+)
+
 
 class LCELLearningCLI:
     """Interactive CLI for guided LCEL learning experience."""
 
-    # Learning progression order - matches the choices in runnable.py
-    MODES = [
-        # Foundation (Essential LCEL)
-        "basic",
-        "sequence",
-        "lambda",
-        "passthrough",
-        # Data Operations
-        "parallel",
-        "assign",
-        "pick",
-        "each",
-        # Control Flow
-        "branch",
-        "retry",
-        "fallbacks",
-        # Advanced Features
-        "history",
-        "configurable",
-        "langgraph",
-    ]
+    # Learning progression order (source of truth from runnable_api)
+    MODES = API_MODES
 
     # Mode descriptions for better user experience
     MODE_DESCRIPTIONS = {
@@ -164,36 +153,36 @@ class LCELLearningCLI:
         print()
 
     def run_mode(self, mode: str) -> bool:
-        """Run the specified mode and return success status."""
-        if not self.runnable_script.exists():
-            print(f"❌ Error: {self.runnable_script} not found!")
-            return False
+        """Run the specified mode using runnable_api and return success status.
 
+        Displays the source code and streams execution output.
+        """
         print(f"🏃 Running mode: {mode}")
-        print(f"📋 {self.MODE_DESCRIPTIONS[mode]}")
+        print(f"📋 {self.MODE_DESCRIPTIONS.get(mode, '')}")
         print("=" * 80)
 
+        # Show source code for the selected mode
         try:
-            # Run the runnable.py script with the specified mode
-            result = subprocess.run(
-                [sys.executable, str(self.runnable_script), "--mode", mode],
-                cwd=self.runnable_script.parent,
-                check=False,
-                text=True
-            )
-
-            print("=" * 80)
-            if result.returncode == 0:
-                print(f"✅ Mode '{mode}' completed successfully!")
-                self.completed_modes.add(mode)
-                self.last_mode = mode
-                return True
-            else:
-                print(f"❌ Mode '{mode}' failed with exit code {result.returncode}")
-                return False
-
+            src = get_mode_source(mode)
+            print("📄 Source (excerpt):\n")
+            print(src)
         except Exception as e:
-            print(f"❌ Error running mode '{mode}': {e}")
+            print(f"⚠️ Unable to load source for mode '{mode}': {e}")
+
+        print("-" * 80)
+        print("🖨️ Output:")
+        print("-" * 80)
+
+        try:
+            api_run_mode(mode, emit=print)
+            print("=" * 80)
+            print(f"✅ Mode '{mode}' completed successfully!")
+            self.completed_modes.add(mode)
+            self.last_mode = mode
+            return True
+        except Exception as e:
+            print("=" * 80)
+            print(f"❌ Mode '{mode}' failed: {e}")
             return False
 
     def get_user_input(self, suggested_mode: Optional[str] = None) -> str:
@@ -232,7 +221,7 @@ class LCELLearningCLI:
                 # Determine suggested mode
                 suggested_mode = None
                 if self.last_mode:
-                    suggested_mode = self.get_next_suggested_mode(self.last_mode)
+                    suggested_mode = api_next_mode(self.last_mode)
                 elif not self.completed_modes:
                     suggested_mode = self.MODES[0]  # Start with basic
 
