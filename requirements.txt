@@ -13,3 +13,4 @@ isort
 black
 questionary
 pytest
+chainlit
