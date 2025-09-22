@@ -41,6 +41,13 @@ This project supports Anthropic and OpenAI backends via LangChain. Anthropic tak
 
 Set keys in your shell or in a local `.env` file at the project root (loaded automatically):
 ```bash
+# Quick setup using the provided template:
+cp example.env .env
+
+# Then edit .env and set your keys
+
+# Or directly in your shell:
+
 # Anthropic (preferred if present)
 export ANTHROPIC_API_KEY=your_key
 
@@ -48,7 +55,7 @@ export ANTHROPIC_API_KEY=your_key
 export OPENAI_API_KEY=your_key
 ```
 
-Offline/testing mode (no external API calls):
+When you need offline/testing mode (no external API calls):
 ```bash
 export LCEL_TEST_MODE=1
 ```
