@@ -72,6 +72,11 @@ parser.add_argument(
 )
 args = parser.parse_args()
 
+from runnable_api import run_mode
+run_mode(args.mode, emit=print)
+import sys
+sys.exit(0)
+
 prompt = ChatPromptTemplate.from_messages(
     [
         ("system", "You are a concise assistant."),
