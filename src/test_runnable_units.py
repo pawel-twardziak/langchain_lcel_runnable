@@ -22,6 +22,14 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
 
+def _enable_fake_model_env(monkeypatch=None):
+    import os as _os
+    if monkeypatch:
+        monkeypatch.setenv("LCEL_TEST_MODE", "1")
+    else:
+        _os.environ.setdefault("LCEL_TEST_MODE", "1")
+
+
 class TestLCELBasics:
     """Test basic LCEL component functionality."""
 

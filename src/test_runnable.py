@@ -56,14 +56,20 @@ class TestRunnableScript:
         return mock
 
     def run_mode(self, runnable_script, mode, timeout=60):
-        """Helper to run a specific mode and capture output."""
+        """Helper to run a specific mode and capture output.
+
+        Ensure offline-safe execution by enabling the fake model.
+        """
         try:
+            env = dict(os.environ)
+            env.setdefault("LCEL_TEST_MODE", "1")
             result = subprocess.run(
                 [sys.executable, str(runnable_script), "--mode", mode],
                 capture_output=True,
                 text=True,
                 timeout=timeout,
-                cwd=runnable_script.parent
+                cwd=runnable_script.parent,
+                env=env,
             )
             return result
         except subprocess.TimeoutExpired:
@@ -514,25 +520,10 @@ def test_mode_order_consistency():
         "history", "configurable", "langgraph"
     ]
 
-    # Read the actual choices from runnable.py
-    runnable_file = Path(__file__).parent / "runnable.py"
-    content = runnable_file.read_text()
+        # Read the actual choices from runnable_api (single source of truth)
+        from runnable_api import MODES as api_modes
 
-    # Extract choices section
-    choices_start = content.find('choices=[')
-    choices_end = content.find('],', choices_start)
-    choices_section = content[choices_start:choices_end]
-
-    # Verify each mode appears in the correct order
-    for i, mode in enumerate(expected_order):
-        assert f'"{mode}"' in choices_section, f"Mode '{mode}' missing from choices"
-
-        # Check relative position (rough check)
-        if i > 0:
-            prev_mode = expected_order[i-1]
-            prev_pos = choices_section.find(f'"{prev_mode}"')
-            curr_pos = choices_section.find(f'"{mode}"')
-            assert curr_pos > prev_pos, f"Mode '{mode}' appears before '{prev_mode}' in choices"
+        assert list(api_modes) == expected_order
 
 
 if __name__ == "__main__":
