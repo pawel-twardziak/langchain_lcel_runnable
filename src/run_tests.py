@@ -4,11 +4,11 @@ Test runner for runnable.py LCEL examples.
 Provides options for different types of testing.
 """
 
+import argparse
+import os
 import subprocess
 import sys
-import os
 from pathlib import Path
-import argparse
 
 
 def main():
@@ -16,28 +16,18 @@ def main():
     parser.add_argument(
         "--unit-only",
         action="store_true",
-        help="Run only unit tests (no script execution tests)"
+        help="Run only unit tests (no script execution tests)",
     )
     parser.add_argument(
         "--integration-only",
         action="store_true",
-        help="Run only integration tests (script execution tests)"
+        help="Run only integration tests (script execution tests)",
     )
     parser.add_argument(
-        "--fast",
-        action="store_true",
-        help="Run fast tests only (skip slow tests)"
+        "--fast", action="store_true", help="Run fast tests only (skip slow tests)"
     )
-    parser.add_argument(
-        "--verbose",
-        "-v",
-        action="store_true",
-        help="Verbose output"
-    )
-    parser.add_argument(
-        "--mode",
-        help="Test specific mode only"
-    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Verbose output")
+    parser.add_argument("--mode", help="Test specific mode only")
 
     args = parser.parse_args()
 

@@ -4,16 +4,19 @@ Comprehensive test suite for runnable.py LCEL examples.
 Tests all modes to ensure correct functionality and educational value.
 """
 
-import pytest
+import os
 import subprocess
 import sys
-from pathlib import Path
-from unittest.mock import patch, MagicMock
 import tempfile
-import os
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
+
+from typing import Annotated
 
 # Import the modules we need to test
 from dotenv import load_dotenv
@@ -22,11 +25,12 @@ from langchain_community.chat_message_histories import ChatMessageHistory
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.runnables import (
-    ConfigurableField, RunnableAssign, RunnableBranch, RunnableLambda,
-    RunnableParallel, RunnablePassthrough, RunnablePick, RunnableSequence,
-    RunnableWithFallbacks, RunnableWithMessageHistory
-)
+from langchain_core.runnables import (ConfigurableField, RunnableAssign,
+                                      RunnableBranch, RunnableLambda,
+                                      RunnableParallel, RunnablePassthrough,
+                                      RunnablePick, RunnableSequence,
+                                      RunnableWithFallbacks,
+                                      RunnableWithMessageHistory)
 from langchain_core.runnables.base import RunnableEach
 from langchain_core.runnables.configurable import RunnableConfigurableFields
 from langchain_core.runnables.retry import RunnableRetry
@@ -34,7 +38,6 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict
-from typing import Annotated
 
 
 class TestRunnableScript:
@@ -75,24 +78,44 @@ class TestRunnableScript:
         except subprocess.TimeoutExpired:
             pytest.fail(f"Mode '{mode}' timed out after {timeout} seconds")
 
-    @pytest.mark.parametrize("mode", [
-        "basic", "sequence", "lambda", "passthrough", "parallel", "assign",
-        "pick", "each", "branch", "retry", "fallbacks", "history",
-        "configurable", "langgraph"
-    ])
+    @pytest.mark.parametrize(
+        "mode",
+        [
+            "basic",
+            "sequence",
+            "lambda",
+            "passthrough",
+            "parallel",
+            "assign",
+            "pick",
+            "each",
+            "branch",
+            "retry",
+            "fallbacks",
+            "history",
+            "configurable",
+            "langgraph",
+        ],
+    )
     def test_mode_execution(self, runnable_script, mode):
         """Test that each mode executes without errors."""
         result = self.run_mode(runnable_script, mode)
 
         # Check that the script ran successfully
-        assert result.returncode == 0, f"Mode '{mode}' failed with stderr: {result.stderr}"
+        assert (
+            result.returncode == 0
+        ), f"Mode '{mode}' failed with stderr: {result.stderr}"
 
         # Check that output contains expected mode indicator
         # Special case for langgraph mode which has a different format
         if mode == "langgraph":
-            assert f"Running LangGraph mode" in result.stdout, f"Mode '{mode}' output missing expected header"
+            assert (
+                f"Running LangGraph mode" in result.stdout
+            ), f"Mode '{mode}' output missing expected header"
         else:
-            assert f"Running {mode} mode" in result.stdout, f"Mode '{mode}' output missing expected header"
+            assert (
+                f"Running {mode} mode" in result.stdout
+            ), f"Mode '{mode}' output missing expected header"
 
         # Ensure output is not empty
         assert len(result.stdout.strip()) > 0, f"Mode '{mode}' produced no output"
@@ -105,7 +128,9 @@ class TestRunnableScript:
         assert result.returncode != 0, "Invalid mode should fail"
 
         # Should contain error message about invalid choice
-        assert "invalid choice" in result.stderr.lower(), "Should show invalid choice error"
+        assert (
+            "invalid choice" in result.stderr.lower()
+        ), "Should show invalid choice error"
 
     def test_help_output(self, runnable_script):
         """Test that help output contains all modes and descriptions."""
@@ -113,16 +138,27 @@ class TestRunnableScript:
             [sys.executable, str(runnable_script), "--help"],
             capture_output=True,
             text=True,
-            cwd=runnable_script.parent
+            cwd=runnable_script.parent,
         )
 
         assert result.returncode == 0, "Help should execute successfully"
 
         # Check that all modes are listed in help
         expected_modes = [
-            "basic", "sequence", "lambda", "passthrough", "parallel", "assign",
-            "pick", "each", "branch", "retry", "fallbacks", "history",
-            "configurable", "langgraph"
+            "basic",
+            "sequence",
+            "lambda",
+            "passthrough",
+            "parallel",
+            "assign",
+            "pick",
+            "each",
+            "branch",
+            "retry",
+            "fallbacks",
+            "history",
+            "configurable",
+            "langgraph",
         ]
 
         for mode in expected_modes:
@@ -142,17 +178,23 @@ class TestLCELComponents:
     def mock_model(self):
         """Mock model for testing."""
         from langchain_core.messages import AIMessage
+
         mock = MagicMock()
         mock.invoke.return_value = AIMessage(content="test response")
-        mock.batch.return_value = [AIMessage(content="response1"), AIMessage(content="response2")]
+        mock.batch.return_value = [
+            AIMessage(content="response1"),
+            AIMessage(content="response2"),
+        ]
         return mock
 
     def test_basic_chain_construction(self, mock_model):
         """Test basic chain construction: prompt | model | parser."""
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", "You are a concise assistant."),
-            ("human", "Summarize in 1 sentence: {text}")
-        ])
+        prompt = ChatPromptTemplate.from_messages(
+            [
+                ("system", "You are a concise assistant."),
+                ("human", "Summarize in 1 sentence: {text}"),
+            ]
+        )
         output_parser = StrOutputParser()
 
         # Test chain construction
@@ -167,9 +209,9 @@ class TestLCELComponents:
         assert chain.steps[2] == output_parser
 
         # Verify the chain is callable
-        assert hasattr(chain, 'invoke')
-        assert hasattr(chain, 'batch')
-        assert hasattr(chain, 'stream')
+        assert hasattr(chain, "invoke")
+        assert hasattr(chain, "batch")
+        assert hasattr(chain, "stream")
 
     def test_runnable_lambda(self):
         """Test RunnableLambda functionality."""
@@ -202,7 +244,7 @@ class TestLCELComponents:
         # Passthrough with assign
         enhanced = RunnablePassthrough.assign(
             sum_ab=RunnableLambda(lambda data: data["a"] + data["b"]),
-            product=RunnableLambda(lambda data: data["a"] * data["b"])
+            product=RunnableLambda(lambda data: data["a"] * data["b"]),
         )
 
         result = enhanced.invoke({"a": 3, "b": 4})
@@ -214,7 +256,7 @@ class TestLCELComponents:
         # Explicit RunnableParallel
         parallel = RunnableParallel(
             upper=RunnableLambda(lambda x: x["text"].upper()),
-            length=RunnableLambda(lambda x: len(x["text"]))
+            length=RunnableLambda(lambda x: len(x["text"])),
         )
 
         result = parallel.invoke({"text": "hello"})
@@ -223,7 +265,7 @@ class TestLCELComponents:
         # Dict syntax
         parallel_dict = {
             "processed": RunnableLambda(lambda x: x["input"].title()),
-            "char_count": RunnableLambda(lambda x: len(x["input"]))
+            "char_count": RunnableLambda(lambda x: len(x["input"])),
         }
 
         result = RunnableParallel(parallel_dict).invoke({"input": "hello world"})
@@ -243,7 +285,7 @@ class TestLCELComponents:
         base = RunnableLambda(lambda data: {"original": data["text"]})
         enhanced = base.assign(
             upper=RunnableLambda(lambda data: data["original"].upper()),
-            length=RunnableLambda(lambda data: len(data["original"]))
+            length=RunnableLambda(lambda data: len(data["original"])),
         )
 
         result = enhanced.invoke({"text": "test"})
@@ -261,7 +303,7 @@ class TestLCELComponents:
         multi_output = RunnableParallel(
             text=RunnableLambda(lambda x: x["input"].upper()),
             length=RunnableLambda(lambda x: len(x["input"])),
-            reversed=RunnableLambda(lambda x: x["input"][::-1])
+            reversed=RunnableLambda(lambda x: x["input"][::-1]),
         )
 
         filtered = multi_output.pick(["text", "length"])
@@ -281,7 +323,7 @@ class TestLCELComponents:
         result = mapped.invoke(["hi", "test"])
         assert result == [
             {"original": "hi", "length": 2},
-            {"original": "test", "length": 4}
+            {"original": "test", "length": 4},
         ]
 
     def test_runnable_branch(self):
@@ -289,7 +331,7 @@ class TestLCELComponents:
         branch = RunnableBranch(
             (lambda s: len(s) > 5, RunnableLambda(lambda s: "LONG")),
             (lambda s: s.isupper(), RunnableLambda(lambda s: "UPPER")),
-            RunnableLambda(lambda s: "DEFAULT")
+            RunnableLambda(lambda s: "DEFAULT"),
         )
 
         assert branch.invoke("HELLO") == "UPPER"
@@ -310,8 +352,7 @@ class TestLCELComponents:
 
         # Test .with_retry() method
         robust = base.with_retry(
-            retry_if_exception_type=(ValueError,),
-            stop_after_attempt=5
+            retry_if_exception_type=(ValueError,), stop_after_attempt=5
         )
 
         result = robust.invoke(None)
@@ -323,9 +364,7 @@ class TestLCELComponents:
 
         # Test explicit RunnableRetry
         retry_runnable = RunnableRetry(
-            bound=base,
-            retry_exception_types=(ValueError,),
-            max_attempt_number=5
+            bound=base, retry_exception_types=(ValueError,), max_attempt_number=5
         )
 
         result = retry_runnable.invoke(None)
@@ -334,7 +373,9 @@ class TestLCELComponents:
     def test_runnable_fallbacks(self):
         """Test RunnableWithFallbacks functionality."""
         # Primary that always fails
-        primary = RunnableLambda(lambda _: (_ for _ in ()).throw(RuntimeError("Primary failed")))
+        primary = RunnableLambda(
+            lambda _: (_ for _ in ()).throw(RuntimeError("Primary failed"))
+        )
         fallback = RunnableLambda(lambda _: "Fallback response")
 
         # Test .with_fallbacks() method
@@ -344,9 +385,7 @@ class TestLCELComponents:
 
         # Test explicit class
         safe_explicit = RunnableWithFallbacks(
-            runnable=primary,
-            fallbacks=[fallback],
-            exceptions_to_handle=(RuntimeError,)
+            runnable=primary, fallbacks=[fallback], exceptions_to_handle=(RuntimeError,)
         )
         result = safe_explicit.invoke(None)
         assert result == "Fallback response"
@@ -368,8 +407,7 @@ class TestLCELComponents:
 
         # Should be able to call with config
         result = configured.invoke(
-            {"input": "test"},
-            config={"configurable": {"temp": 0.5}}
+            {"input": "test"}, config={"configurable": {"temp": 0.5}}
         )
         assert result == "configured response"
 
@@ -379,6 +417,7 @@ class TestLangGraphIntegration:
 
     def test_basic_state_graph(self):
         """Test basic StateGraph construction and compilation."""
+
         class TestState(TypedDict):
             question: str
             messages: Annotated[list[AnyMessage], add_messages]
@@ -396,17 +435,14 @@ class TestLangGraphIntegration:
         app = graph.compile(checkpointer=memory)
 
         # Verify it's a Runnable
-        assert hasattr(app, 'invoke')
-        assert hasattr(app, 'batch')
-        assert hasattr(app, 'stream')
+        assert hasattr(app, "invoke")
+        assert hasattr(app, "batch")
+        assert hasattr(app, "stream")
 
         # Test invocation
         result = app.invoke(
-            {
-                "question": "test question",
-                "messages": [HumanMessage("test")]
-            },
-            config={"configurable": {"thread_id": "test"}}
+            {"question": "test question", "messages": [HumanMessage("test")]},
+            config={"configurable": {"thread_id": "test"}},
         )
 
         assert "question" in result
@@ -451,11 +487,11 @@ class TestMessageHistory:
             mock_chain,
             get_session_history,
             input_messages_key="input",
-            history_messages_key="history"
+            history_messages_key="history",
         )
 
         # Verify it's properly constructed
-        assert hasattr(chain_with_history, 'invoke')
+        assert hasattr(chain_with_history, "invoke")
 
         # Test that session history is created
         config = {"configurable": {"session_id": "test123"}}
@@ -484,17 +520,21 @@ def test_script_imports():
     try:
         from dotenv import load_dotenv
         from langchain_anthropic import ChatAnthropic
-        from langchain_community.chat_message_histories import ChatMessageHistory
+        from langchain_community.chat_message_histories import \
+            ChatMessageHistory
         from langchain_core.messages import AIMessage, AnyMessage, HumanMessage
         from langchain_core.output_parsers import StrOutputParser
         from langchain_core.prompts import ChatPromptTemplate
-        from langchain_core.runnables import (
-            ConfigurableField, RunnableAssign, RunnableBranch, RunnableLambda,
-            RunnableParallel, RunnablePassthrough, RunnablePick, RunnableSequence,
-            RunnableWithFallbacks, RunnableWithMessageHistory
-        )
+        from langchain_core.runnables import (ConfigurableField,
+                                              RunnableAssign, RunnableBranch,
+                                              RunnableLambda, RunnableParallel,
+                                              RunnablePassthrough,
+                                              RunnablePick, RunnableSequence,
+                                              RunnableWithFallbacks,
+                                              RunnableWithMessageHistory)
         from langchain_core.runnables.base import RunnableEach
-        from langchain_core.runnables.configurable import RunnableConfigurableFields
+        from langchain_core.runnables.configurable import \
+            RunnableConfigurableFields
         from langchain_core.runnables.retry import RunnableRetry
         from langgraph.checkpoint.memory import MemorySaver
         from langgraph.graph import END, START, StateGraph
@@ -511,19 +551,29 @@ def test_mode_order_consistency():
     """Test that the mode order in choices matches the learning progression."""
     expected_order = [
         # Foundation
-        "basic", "sequence", "lambda", "passthrough",
+        "basic",
+        "sequence",
+        "lambda",
+        "passthrough",
         # Data Operations
-        "parallel", "assign", "pick", "each",
+        "parallel",
+        "assign",
+        "pick",
+        "each",
         # Control Flow
-        "branch", "retry", "fallbacks",
+        "branch",
+        "retry",
+        "fallbacks",
         # Advanced Features
-        "history", "configurable", "langgraph"
+        "history",
+        "configurable",
+        "langgraph",
     ]
 
-        # Read the actual choices from runnable_api (single source of truth)
-        from runnable_api import MODES as api_modes
+    # Read the actual choices from runnable_api (single source of truth)
+    from runnable_api import MODES as api_modes
 
-        assert list(api_modes) == expected_order
+    assert list(api_modes) == expected_order
 
 
 if __name__ == "__main__":

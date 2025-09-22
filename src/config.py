@@ -4,7 +4,6 @@ from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 from langchain_openai import ChatOpenAI
 
-
 load_dotenv()
 
 
@@ -18,7 +17,9 @@ def _build_model():
 
     if anthropic_key:
         # Keep parameters aligned with existing usage in runnable.py
-        return ChatAnthropic(model_name="claude-3-7-sonnet-latest", timeout=60000, stop=None)
+        return ChatAnthropic(
+            model_name="claude-3-7-sonnet-latest", timeout=60000, stop=None
+        )
 
     if openai_key:
         return ChatOpenAI(model="gpt-4o-mini", temperature=0)
@@ -31,5 +32,3 @@ def _build_model():
 model = _build_model()
 
 __all__ = ["model"]
-
-

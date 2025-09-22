@@ -8,15 +8,14 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import Optional
+
 import questionary
 
 # Use the new runnable API for execution and source retrieval
-from runnable_api import (
-    MODES as API_MODES,
-    run_mode as api_run_mode,
-    get_mode_source,
-    get_next_suggested_mode as api_next_mode,
-)
+from runnable_api import MODES as API_MODES
+from runnable_api import get_mode_source
+from runnable_api import get_next_suggested_mode as api_next_mode
+from runnable_api import run_mode as api_run_mode
 
 
 class LCELLearningCLI:
@@ -72,8 +71,12 @@ class LCELLearningCLI:
         print("🚀 LangChain LCEL Interactive Learning Experience")
         print("=" * 80)
         print()
-        print("This interactive CLI guides you through LangChain Expression Language (LCEL)")
-        print("concepts in the optimal learning order. Each mode demonstrates different")
+        print(
+            "This interactive CLI guides you through LangChain Expression Language (LCEL)"
+        )
+        print(
+            "concepts in the optimal learning order. Each mode demonstrates different"
+        )
         print("LCEL patterns with both explicit classes and convenience methods.")
         print()
 
@@ -191,7 +194,9 @@ class LCELLearningCLI:
         Includes special commands at the bottom.
         """
         choices = self.MODES + ["help", "status", "quit"]
-        default_choice = suggested_mode if suggested_mode in self.MODES else self.MODES[0]
+        default_choice = (
+            suggested_mode if suggested_mode in self.MODES else self.MODES[0]
+        )
 
         try:
             selection = questionary.select(
@@ -229,15 +234,15 @@ class LCELLearningCLI:
                 user_input = self.get_user_input(suggested_mode)
 
                 # Handle special commands
-                if user_input in ['quit', 'q', 'exit']:
+                if user_input in ["quit", "q", "exit"]:
                     break
-                elif user_input in ['help', 'h']:
+                elif user_input in ["help", "h"]:
                     self.display_help()
                     continue
-                elif user_input in ['status', 's']:
+                elif user_input in ["status", "s"]:
                     self.display_status()
                     continue
-                elif user_input == '':
+                elif user_input == "":
                     print("Please enter a mode or command.")
                     continue
 
@@ -256,8 +261,12 @@ class LCELLearningCLI:
                     input("Press Enter to continue...")
                 else:
                     print()
-                    retry = input("Would you like to retry this mode? (y/N): ").strip().lower()
-                    if retry in ['y', 'yes']:
+                    retry = (
+                        input("Would you like to retry this mode? (y/N): ")
+                        .strip()
+                        .lower()
+                    )
+                    if retry in ["y", "yes"]:
                         continue
 
                 print()
@@ -276,9 +285,13 @@ class LCELLearningCLI:
 
         if len(self.completed_modes) == len(self.MODES):
             print("🎉 Congratulations! You've completed all LCEL learning modes!")
-            print("You now have a comprehensive understanding of LangChain Expression Language.")
+            print(
+                "You now have a comprehensive understanding of LangChain Expression Language."
+            )
         else:
-            print("💪 Great progress! Feel free to return anytime to continue learning.")
+            print(
+                "💪 Great progress! Feel free to return anytime to continue learning."
+            )
 
         print("\n👋 Happy coding with LangChain!")
 
